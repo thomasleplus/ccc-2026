@@ -610,3 +610,25 @@ textarea {
   border-top: 1px solid var(--border);
   padding-top: 0.5rem;
 }
+
+/* My picks: All / Must / Maybe */
+
+.segmented {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  max-width: 24rem;
+}
+
+.segmented .btn {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented .btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}

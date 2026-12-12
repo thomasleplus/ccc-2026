@@ -1,7 +1,7 @@
 // Offline support: serve from the cache immediately, refresh the cache in the background
 // (stale-while-revalidate). An update therefore shows up on the second load after a deploy.
 
-const CACHE = "ccc-2026-v3";
+const CACHE = "ccc-2026-v4";
 const FILES = [
   "./",
   "index.html",

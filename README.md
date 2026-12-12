@@ -12,7 +12,7 @@ Personal, offline-capable planner for the
 **Open the app: <https://thomasleplus.github.io/ccc-2026/>**
 
 - Day timelines grouped by time slot, with Must / Maybe / Skip picks and private notes
-- "My picks" view with gaps and overlapping Musts flagged, plus a Now / Next banner
+- "My picks" view, all or only Musts or Maybes, with gaps and overlapping Musts flagged, plus a Now / Next banner
 - Search, track filter and language filter (English or German talks)
 - Room directory: which hall each stage is in, what is on now and next, and your picks there
 - Generic `.ics` export (with optional reminders) to open in any calendar app

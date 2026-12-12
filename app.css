@@ -355,6 +355,17 @@ summary::-webkit-details-marker {
   color: var(--text);
 }
 
+/* A friend's pick: solid for Must, dashed for Maybe. */
+.badge.friend {
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--must);
+}
+
+.badge.friend-maybe {
+  border: 1px dashed var(--maybe);
+}
+
 .body {
   padding: 0 0.75rem 0.5rem;
   font-size: 0.92rem;
@@ -481,6 +492,34 @@ textarea {
   margin: 0.5rem 0;
 }
 
+.row.options {
+  column-gap: 1.75rem;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.field select,
+.field input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.panel h3 {
+  font-size: 0.95rem;
+  margin: 0.9rem 0 0.3rem;
+}
+
 .btn {
   padding: 0.5rem 0.9rem;
   border-radius: 8px;
@@ -545,4 +584,17 @@ textarea {
 
 .tag-maybe {
   color: var(--maybe);
+}
+
+/* Friends list in the Data view */
+
+.friends {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.friends li + li {
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
 }

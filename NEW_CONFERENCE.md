@@ -181,7 +181,8 @@ Turn on GitHub Pages: "Deploy from a branch", branch `main`, folder `/`. The app
 ## During the conference
 
 - Refresh the schedule with the commands in the `README.md`, run the tests and commit the new `data/sessions.json`.
-  Users get it on their second load. Bump `CACHE` in `sw.js` only when the list of files changes.
+  Users get it on their second load. A data refresh needs no `CACHE` bump, but any code change does (see "Deploy"
+  in the `README.md`).
 - Keep changes small: people rely on the app on the day.
 
 ## After the conference

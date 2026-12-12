@@ -17,13 +17,14 @@ Personal, offline-capable planner for the
 - Room directory: which hall each stage is in, what is on now and next, and your picks there
 - Generic `.ics` export (with optional reminders) to open in any calendar app
 - Backup file or `#import=` link to move picks between devices
+- Share links: send friends your name and your Must and Maybe picks, and see theirs on the session cards
 - Installable on Android and usable offline
 
 As in the official Fahrplan, a congress day runs from 06:00 to 06:00: a talk at 00:25 is listed under the day before.
 
 ## Privacy
 
-Picks and notes are stored only in the browser's `localStorage`. The app has no backend, no analytics,
+Picks, notes and friends' shared picks are stored only in the browser's `localStorage`. The app has no backend, no analytics,
 no third-party code and no third-party requests; a Content Security Policy restricts it to its own origin.
 The repository contains only public schedule data.
 
@@ -122,6 +123,37 @@ python3 -c 'import base64, json, sys; p = sys.argv[1]; print(json.loads(base64.u
 The link includes the notes, so anyone who gets it can read them. With many long notes, the backup file is the safer
 way to move picks, because some apps cut very long links.
 
+### Share link
+
+"Share my picks" in the Data view makes a link for friends, in the same encoding as the transfer link:
+
+```text
+https://thomasleplus.github.io/ccc-2026/#share=<payload>
+```
+
+The payload is this object, with the Must and Maybe IDs only. Notes and Skips are never shared:
+
+```json
+{
+  "name": "Alice",
+  "from": "q3Vt0x9LmA2b",
+  "must": ["9YJPRF"],
+  "maybe": ["WGRWLH", "V7EXWG"]
+}
+```
+
+- `from` identifies the sender's device: it is random, made on the first share and kept in `localStorage` under
+  `40c3-planner.profile.v1` with the name. It must match `^[\w-]{1,40}$`, or the link is rejected.
+- `name` is trimmed, cut at 40 characters, and becomes `Friend` when empty.
+- Unknown IDs are dropped, and an ID in both lists counts as a Must.
+- After the recipient confirms, the share is stored apart from their own picks, under `40c3-planner.friends.v1`, as
+  `{ "<from>": { "name": "Alice", "picks": { "9YJPRF": "must", "WGRWLH": "maybe" } } }`. A new link with the same
+  `from` replaces the earlier one and keeps the name the recipient gave the friend. A link with a new `from` but the
+  name of a known friend (a new phone) offers to replace that friend.
+- Friends' picks are not part of the backup file or the transfer link.
+
+The link is a snapshot: to update it, the sender shares again.
+
 ### Calendar file
 
 "Download .ics" saves `40c3.ics`, an RFC 5545 calendar for any calendar app. It is export only: the app cannot import
@@ -138,8 +170,10 @@ it back. It has one `VEVENT` per timed session picked Must, and per Maybe unless
 ## Deploy
 
 GitHub Pages, "Deploy from a branch", branch `main`, folder `/`. The service worker serves cached files first and
-refreshes them in the background, so a new deploy shows up on the second load. After changing the list of files,
-update `FILES` in `sw.js` and bump `CACHE`.
+refreshes them in the background, so a new deploy shows up on the second load. Files refreshed that way update one by
+one, so after changing any code, bump `CACHE` in `sw.js`: the new version is then downloaded as a whole, and a phone
+never runs a new `app.js` with an old `store.js`. After changing the list of files, also update `FILES`. A schedule
+refresh, which only changes `data/sessions.json`, needs neither.
 
 ## Before archiving
 

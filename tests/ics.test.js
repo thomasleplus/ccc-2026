@@ -37,6 +37,8 @@ const now = Date.parse("2026-12-26T12:00:00Z");
 
 test("escapes text values", () => {
   assert.equal(escapeText("a,b;c\\d\ne"), "a\\,b\\;c\\\\d\\ne");
+  // A lone CR from an imported note must not start a new property.
+  assert.equal(escapeText("x\rATTACH:y\r\nz\u0007"), "x\\nATTACH:y\\nz");
 });
 
 test("folds long lines at 75 octets without splitting characters", () => {

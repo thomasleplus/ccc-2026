@@ -6,11 +6,16 @@ const VENUE = "Hamburg Messe";
 
 /** Escapes a TEXT property value. */
 export function escapeText(value) {
-  return String(value)
-    .replace(/\\/g, "\\\\")
-    .replace(/;/g, "\\;")
-    .replace(/,/g, "\\,")
-    .replace(/\r?\n/g, "\\n");
+  return (
+    String(value)
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      // Every line break, a lone CR included, so that a note can never start a new property.
+      .replace(/\r\n|\r|\n/g, "\\n")
+      // Other control characters are not allowed in TEXT values.
+      .replace(/(?!\t)\p{Cc}/gu, "")
+  );
 }
 
 const utf8Length = (ch) => {

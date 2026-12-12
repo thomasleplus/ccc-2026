@@ -18,14 +18,23 @@ import {
   slots,
 } from "./schedule.js";
 import {
+  addAsMaybe,
+  cleanName,
   decodeLink,
   emptyState,
   encodeLink,
   load,
+  loadFriends,
+  loadProfile,
   merge,
+  newToMe,
   PICKS,
   save,
+  saveFriends,
+  saveProfile,
+  shareOf,
   validate,
+  validateShare,
 } from "./store.js";
 
 const main = document.getElementById("main");
@@ -33,7 +42,13 @@ const tabs = document.getElementById("tabs");
 const banner = document.getElementById("nownext");
 
 const PICK_LABELS = { must: "Must", maybe: "Maybe", skip: "Skip" };
-const filters = { query: "", track: "", language: "", hideSkipped: false };
+const filters = {
+  query: "",
+  track: "",
+  language: "",
+  friend: "", // "" for everyone, "*" for any friend, or a friend's share ID
+  hideSkipped: false,
+};
 
 let sessions = [];
 let roomInfo = new Map(); // room -> where it is, e.g. "Hall A4"
@@ -41,6 +56,9 @@ let byId = new Map();
 let dayKeys = [];
 let state = load();
 let pendingImport = null; // { state, source } waiting for confirmation in the Data view
+let friends = loadFriends(); // { [share ID]: { name, picks } }, received from share links
+let profile = loadProfile(); // { id, name } for the user's own share links
+let pendingShare = null; // { from, name, picks } waiting for confirmation in the Data view
 
 // Debugging aid: "?now=2026-12-28T10:30" pretends the clock is frozen at that time (Hamburg time, UTC+1 in December).
 const nowParam = new URLSearchParams(location.search).get("now");
@@ -110,17 +128,33 @@ function richText(html) {
   return out;
 }
 
+/** A link that opens in a new tab, or plain text when the URL is not a web URL. */
 const external = (href, text, cls) =>
-  h(
-    "a",
-    { href, class: cls, target: "_blank", rel: "noopener noreferrer" },
-    text,
-  );
+  /^https?:\/\//i.test(href)
+    ? h(
+        "a",
+        { href, class: cls, target: "_blank", rel: "noopener noreferrer" },
+        text,
+      )
+    : h("span", { class: cls }, text);
 const slotCode = (ms) => hhmm(ms).replace(":", "");
 const slotHref = (s) => `#/day/${s.day}/${slotCode(s.startMs)}`;
 const roomHref = (room) => `#/rooms/${roomSlug(room)}`;
 /** "Deutsch / English" -> ["Deutsch", "English"]. */
 const languagesOf = (s) => (s.language ? s.language.split(" / ") : []);
+const byName = ([, a], [, b]) => a.name.localeCompare(b.name);
+/** [[share ID, friend]] of the friends who picked a session, by name. */
+const friendsOf = (id) =>
+  Object.entries(friends)
+    .filter(([, f]) => f.picks[id])
+    .sort(byName);
+/** "9 Must · 5 Maybe" for the sessions of the schedule. */
+const pickSummary = (picks) => {
+  const known = Object.keys(picks).filter((id) => byId.has(id));
+  const count = (p) => known.filter((id) => picks[id] === p).length;
+  return `${count("must")} Must · ${count("maybe")} Maybe`;
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function download(filename, type, text) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -194,6 +228,13 @@ function sessionCard(s, { showDay = false } = {}) {
             { class: "badge has-note", hidden: !state.notes[s.id] },
             "✎ note",
           ),
+          friendsOf(s.id).map(([, f]) =>
+            h(
+              "span",
+              { class: `badge friend friend-${f.picks[s.id]}` },
+              `${f.name}: ${PICK_LABELS[f.picks[s.id]]}`,
+            ),
+          ),
         ),
       ),
       h(
@@ -225,6 +266,7 @@ function sessionCard(s, { showDay = false } = {}) {
             "textarea",
             {
               rows: 3,
+              maxlength: 4000,
               "data-note": s.id,
               placeholder: "Private: stays on this device",
             },
@@ -320,6 +362,7 @@ function renderDay(day, slot) {
     ),
   ].sort();
   if (!languages.includes(filters.language)) filters.language = "";
+  if (filters.friend !== "*" && !friends[filters.friend]) filters.friend = "";
 
   const timeline = h("ol", { class: "timeline" });
   for (const { startMs, sessions: list } of slots(sessions, day))
@@ -353,6 +396,26 @@ function renderDay(day, slot) {
           languages.map((l) =>
             h("option", { value: l, selected: l === filters.language }, l),
           ),
+        ),
+      Object.keys(friends).length > 0 &&
+        h(
+          "select",
+          { name: "friend", "aria-label": "Picked by" },
+          h("option", { value: "" }, "All sessions"),
+          h(
+            "option",
+            { value: "*", selected: filters.friend === "*" },
+            "Picked by any friend",
+          ),
+          Object.entries(friends)
+            .sort(byName)
+            .map(([from, f]) =>
+              h(
+                "option",
+                { value: from, selected: from === filters.friend },
+                `Picked by ${f.name}`,
+              ),
+            ),
         ),
       h(
         "label",
@@ -400,6 +463,10 @@ function applyFilters() {
         matches(s, filters.query) &&
         (!filters.track || s.tracks.includes(filters.track)) &&
         (!filters.language || languagesOf(s).includes(filters.language)) &&
+        (!filters.friend ||
+          (filters.friend === "*"
+            ? friendsOf(s.id).length > 0
+            : friends[filters.friend]?.picks[s.id])) &&
         !(filters.hideSkipped && state.picks[s.id] === "skip")
       );
       if (!card.hidden) shown++;
@@ -637,7 +704,7 @@ function renderData() {
   const includeMaybe = h("input", { type: "checkbox", checked: true });
   const alarm = h(
     "select",
-    { "aria-label": "Reminder" },
+    {},
     [0, 5, 10, 15].map((m) =>
       h(
         "option",
@@ -673,6 +740,7 @@ function renderData() {
 
   fill(
     main,
+    sharePanel(),
     importPanel,
     h(
       "section",
@@ -700,9 +768,9 @@ function renderData() {
       ),
       h(
         "div",
-        { class: "row" },
+        { class: "row options" },
         h("label", { class: "toggle" }, includeMaybe, "Include Maybe"),
-        alarm,
+        h("label", { class: "field" }, "Reminder", alarm),
       ),
       h(
         "div",
@@ -761,6 +829,7 @@ function renderData() {
       ),
       linkBox,
     ),
+    shareSection(),
     h(
       "section",
       { class: "panel" },
@@ -788,6 +857,197 @@ function renderData() {
     ),
   );
   window.scrollTo(0, 0);
+}
+
+/** Confirmation for a share link that was just opened. */
+function sharePanel() {
+  if (!pendingShare) return null;
+  const share = pendingShare;
+  const n = Object.keys(share.picks).length;
+  const known = friends[share.from];
+  // A friend who shares from a new device has a new share ID: offer to replace them by name.
+  const [sameFrom] =
+    (!known &&
+      Object.entries(friends).find(
+        ([, f]) => f.name.toLowerCase() === share.name.toLowerCase(),
+      )) ||
+    [];
+  const finish = (keep, replaced) => {
+    if (keep) {
+      const name = (known ?? friends[replaced])?.name ?? share.name;
+      if (replaced) delete friends[replaced];
+      friends[share.from] = { name, picks: share.picks };
+      saveFriends(friends);
+    }
+    pendingShare = null;
+    renderData();
+  };
+  const name = known?.name ?? share.name;
+  return h(
+    "section",
+    { class: "panel attention" },
+    h("h2", {}, known ? `New picks from ${name}` : `Picks from ${name}`),
+    h(
+      "p",
+      {},
+      `${name} shared ${plural(n, "pick")} (${pickSummary(share.picks)})`,
+      known ? `, which replace the ones ${name} shared before.` : ".",
+    ),
+    h(
+      "p",
+      { class: "hint" },
+      "They are kept apart from your own picks: they show on the session cards, with a filter in the day views.",
+    ),
+    h(
+      "div",
+      { class: "row" },
+      known
+        ? button("Update", () => finish(true), "primary")
+        : sameFrom
+          ? [
+              button(
+                `Replace ${friends[sameFrom].name}'s earlier picks`,
+                () => finish(true, sameFrom),
+                "primary",
+              ),
+              button("Add as another friend", () => finish(true)),
+            ]
+          : button("Add", () => finish(true), "primary"),
+      button("Cancel", () => finish(false)),
+    ),
+  );
+}
+
+/** Sharing the user's picks, and the friends' picks received so far. */
+function shareSection() {
+  const knownIds = new Set(byId.keys());
+  const nameInput = h("input", {
+    name: "name",
+    value: profile.name,
+    maxlength: 40,
+    required: true,
+    pattern: ".*\\S.*", // not only spaces
+    autocomplete: "nickname",
+  });
+  const linkBox = h("input", {
+    class: "linkbox",
+    readonly: true,
+    hidden: true,
+    "aria-label": "Share link",
+  });
+  const status = h("p", { class: "hint", role: "status" });
+  const form = h(
+    "form",
+    {},
+    h(
+      "div",
+      { class: "row" },
+      h("label", { class: "field" }, "Your name", nameInput),
+      h("button", { type: "submit", class: "btn primary" }, "Share my picks"),
+    ),
+  );
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    profile.name = cleanName(nameInput.value);
+    saveProfile(profile);
+    const share = shareOf(state, profile);
+    if (!share.must.length && !share.maybe.length) {
+      status.textContent = "Pick sessions as Must or Maybe first.";
+      return;
+    }
+    const url = `${location.origin}${location.pathname}#share=${encodeLink(share)}`;
+    linkBox.value = url;
+    linkBox.hidden = false;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${profile.name}'s 40C3 picks`, url });
+        status.textContent = "";
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        // Sharing is not allowed here: fall back to copying.
+      }
+    }
+    linkBox.select();
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent =
+        "Link copied. Paste it into a message to your friends.";
+    } catch {
+      status.textContent = "Copy the link above and send it to your friends.";
+    }
+  });
+
+  const list = Object.entries(friends).sort(byName);
+  return h(
+    "section",
+    { class: "panel" },
+    h("h2", {}, "Share with friends"),
+    h(
+      "p",
+      { class: "hint" },
+      "Sends a link with your name and your Must and Maybe picks, so friends see them next to theirs. " +
+        "Notes and Skips stay private. The link is a snapshot: share again after changing your picks.",
+    ),
+    form,
+    linkBox,
+    status,
+    list.length > 0 && [
+      h("h3", {}, "Friends' picks"),
+      h(
+        "ul",
+        { class: "friends" },
+        list.map(([from, f]) => {
+          const fresh = newToMe(state, f, knownIds).length;
+          const add = button(
+            fresh ? `Add ${fresh} as Maybe` : "All in my picks",
+            () => {
+              if (
+                !confirm(
+                  `Add ${plural(fresh, "session")} that ${f.name} picked to your picks as Maybe? Your own picks stay as they are.`,
+                )
+              )
+                return;
+              addAsMaybe(state, f, knownIds);
+              save(state);
+              renderData();
+              updateBanner();
+            },
+          );
+          add.disabled = fresh === 0;
+          return h(
+            "li",
+            {},
+            h("strong", {}, f.name),
+            h("span", { class: "hint" }, ` · ${pickSummary(f.picks)}`),
+            h(
+              "div",
+              { class: "row" },
+              add,
+              button("Rename", () => {
+                const name = cleanName(prompt("Name", f.name) ?? "");
+                if (!name) return;
+                f.name = name;
+                saveFriends(friends);
+                renderData();
+              }),
+              button(
+                "Remove",
+                () => {
+                  if (!confirm(`Remove ${f.name}'s picks from this device?`))
+                    return;
+                  delete friends[from];
+                  saveFriends(friends);
+                  renderData();
+                },
+                "danger",
+              ),
+            ),
+          );
+        }),
+      ),
+    ],
+  );
 }
 
 function button(label, onClick, kind = "") {
@@ -893,8 +1153,30 @@ function takeImportLink() {
   );
 }
 
+function takeShareLink() {
+  let share = null;
+  try {
+    share = validateShare(
+      decodeLink(location.hash.slice("#share=".length)),
+      new Set(byId.keys()),
+    );
+  } catch {
+    // Reported below.
+  }
+  if (!share) alert("This share link is damaged.");
+  else if (share.from === profile.id && profile.name)
+    alert("This is your own share link: send it to your friends.");
+  else pendingShare = share;
+  history.replaceState(
+    null,
+    "",
+    `${location.pathname}${location.search}#/data`,
+  );
+}
+
 function route() {
   if (location.hash.startsWith("#import=")) takeImportLink();
+  if (location.hash.startsWith("#share=")) takeShareLink();
   const [, view, arg, slot] =
     location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?(?:\/(\d{4}))?$/) ?? [];
   // Timelines use the full screen width for side-by-side sessions; other views stay readable.
@@ -944,9 +1226,11 @@ document.addEventListener("visibilitychange", () => {
   } else updateBanner();
 });
 
-// Another tab changed the picks.
+// Another tab changed the picks or the friends.
 window.addEventListener("storage", () => {
   state = load();
+  friends = loadFriends();
+  profile = loadProfile();
   route();
   updateBanner();
 });
@@ -956,6 +1240,11 @@ window.addEventListener("hashchange", route);
 // ---------- Start ----------
 
 async function start() {
+  // Inside another site's frame, buttons could be clicked by trickery (clickjacking): refuse to run.
+  if (window.top !== window.self) {
+    fill(main, h("p", { class: "empty" }, "Open the planner in its own tab."));
+    return;
+  }
   try {
     const response = await fetch("data/sessions.json");
     if (!response.ok) throw new Error(response.statusText);

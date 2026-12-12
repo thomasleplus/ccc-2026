@@ -113,20 +113,20 @@ The app and the tests expect this shape:
 Search the whole repository for the old names (conference name, acronym, year, venue, repository name and the old
 schedule host) and replace them. The places to check:
 
-| File                             | What to change                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------- |
-| `index.html`                     | `<title>`, and the official link in the disclaimer (a permanent URL with the year) |
-| `manifest.webmanifest`           | `name`, `short_name`, `description`                                                |
-| `sw.js`                          | `CACHE` name, and `FILES` (add or remove data files such as floor plans)           |
-| `js/store.js`                    | `STORAGE_ITEM`, so picks from another planner on the same origin never mix         |
-| `js/ics.js`                      | `VENUE`, `PRODID`, `X-WR-CALNAME`, the `UID` domain                                |
-| `js/app.js`                      | Download filenames, the data credit at the bottom of the Data view, "is over" text |
-| `js/schedule.js`                 | `TZ` and `DAY_START_HOUR` (see below)                                              |
-| `package.json`                   | `name`, `description`                                                              |
-| `scripts/make_icons.py`          | The SVG title, then run it to redraw the icons                                     |
-| `CONTRIBUTING.md`, `SECURITY.md` | Links to the repository                                                            |
-| `README.md`                      | All of it: conference, dates, venue, app URL, schedule source, examples            |
-| `tests/`                         | Fixtures and assertions (see step 6)                                               |
+| File                             | What to change                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                     | `<title>`, the official link in the disclaimer (a permanent URL with the year), and the repository link and copyright year in the footer |
+| `manifest.webmanifest`           | `name`, `short_name`, `description`                                                                                                      |
+| `sw.js`                          | `CACHE` name, and `FILES` (add or remove data files such as floor plans)                                                                 |
+| `js/store.js`                    | `STORAGE_ITEM`, so picks from another planner on the same origin never mix                                                               |
+| `js/ics.js`                      | `VENUE`, `PRODID`, `X-WR-CALNAME`, the `UID` domain                                                                                      |
+| `js/app.js`                      | Download filenames, the data credit at the bottom of the Data view, "is over" text                                                       |
+| `js/schedule.js`                 | `TZ` and `DAY_START_HOUR` (see below)                                                                                                    |
+| `package.json`                   | `name`, `description`                                                                                                                    |
+| `scripts/make_icons.py`          | The SVG title, then run it to redraw the icons                                                                                           |
+| `CONTRIBUTING.md`, `SECURITY.md` | Links to the repository                                                                                                                  |
+| `README.md`                      | All of it: conference, dates, venue, app URL, schedule source, examples                                                                  |
+| `tests/`                         | Fixtures and assertions (see step 6)                                                                                                     |
 
 GitHub Pages serves every planner from the same origin (`thomasleplus.github.io`), which is why the storage key and
 the service worker cache name must be unique to each conference.

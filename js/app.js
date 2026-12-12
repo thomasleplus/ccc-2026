@@ -3,6 +3,7 @@
 
 import { buildIcs } from "./ics.js";
 import {
+  agenda,
   conflicts,
   dayKey,
   dayLabel,
@@ -509,7 +510,6 @@ function renderMine() {
       )
     : state.picks;
   const mine = picked(sessions, picks);
-  const mineTimed = mine.filter(isTimed);
   const filterBar = h(
     "div",
     { class: "segmented", role: "group", "aria-label": "Show" },
@@ -525,15 +525,19 @@ function renderMine() {
   );
   const sections = dayKeys.map((day) => {
     const timeline = h("ol", { class: "timeline" });
-    for (const { startMs, sessions: list } of slots(sessions, day)) {
-      const chosen = picked(list, picks);
-      if (chosen.length) {
-        timeline.append(slotItem(startMs, chosen));
+    const none = mineFilter
+      ? `no ${PICK_LABELS[mineFilter]}`
+      : "nothing picked";
+    for (const item of agenda(sessions, picks, day)) {
+      if (!item.gap) {
+        timeline.append(slotItem(item.startMs, item.sessions));
         continue;
       }
-      // Start times are staggered, so a slot is only a gap when no pick is still running then.
-      if (mineTimed.some((s) => s.startMs <= startMs && startMs < s.endMs))
-        continue;
+      const { startMs, lastStartMs, options } = item;
+      const when =
+        lastStartMs === startMs
+          ? hhmm(startMs)
+          : `${hhmm(startMs)}–${hhmm(lastStartMs)}`;
       timeline.append(
         h(
           "li",
@@ -541,7 +545,7 @@ function renderMine() {
           h(
             "a",
             { href: `#/day/${day}/${slotCode(startMs)}` },
-            `${hhmm(startMs)} · ${mineFilter ? `no ${PICK_LABELS[mineFilter]}` : "nothing picked"} · ${plural(list.length, "option")} →`,
+            `${when} · ${none} · ${plural(options, "option")} →`,
           ),
         ),
       );

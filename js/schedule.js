@@ -130,6 +130,34 @@ export function picked(sessions, picks) {
     );
 }
 
+/**
+ * A day of "My picks": the slots with picked sessions, `{ startMs, sessions }`, and between them
+ * the slots where nothing is picked, merged into gaps: `{ gap: true, startMs, lastStartMs, options }`.
+ * Start times are staggered, so a slot is only part of a gap when no pick is still running then.
+ */
+export function agenda(sessions, picks, day) {
+  const running = picked(sessions, picks).filter(isTimed);
+  const items = [];
+  let gap = null;
+  for (const { startMs, sessions: list } of slots(sessions, day)) {
+    const chosen = picked(list, picks);
+    if (chosen.length) {
+      items.push({ startMs, sessions: chosen });
+      gap = null;
+    } else if (
+      !running.some((s) => s.startMs <= startMs && startMs < s.endMs)
+    ) {
+      if (!gap) {
+        gap = { gap: true, startMs, lastStartMs: startMs, options: 0 };
+        items.push(gap);
+      }
+      gap.lastStartMs = startMs;
+      gap.options += list.length;
+    }
+  }
+  return items;
+}
+
 /** Case-insensitive match of every search word against title, speakers, tracks, room and abstract. */
 export function matches(s, query) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

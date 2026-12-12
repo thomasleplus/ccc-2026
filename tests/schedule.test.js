@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  agenda,
   conflicts,
   dayKey,
   dayLabel,
@@ -181,4 +182,34 @@ test("search matches every word across fields", () => {
   assert.ok(matches(s, "security hacking modify"));
   assert.ok(matches(s, "winbond"), "searches the details too");
   assert.ok(!matches(s, "windows bluetooth"));
+});
+
+test("My picks merges empty slots into gaps, and no gap while a pick runs", () => {
+  const day = "2026-12-28";
+  const all = slots(sessions, day);
+  assert.deepEqual(agenda(sessions, {}, day), [
+    {
+      gap: true,
+      startMs: all[0].startMs,
+      lastStartMs: all.at(-1).startMs,
+      options: all.reduce((n, x) => n + x.sessions.length, 0),
+    },
+  ]);
+
+  const [talk] = slotAt("13:25");
+  const [before, mine, after, ...rest] = agenda(
+    sessions,
+    { [talk.id]: "must" },
+    day,
+  );
+  assert.deepEqual(rest, []);
+  assert.equal(before.startMs, all[0].startMs);
+  assert.ok(before.gap && before.lastStartMs < talk.startMs);
+  assert.deepEqual(mine, { startMs: talk.startMs, sessions: [talk] });
+  assert.ok(
+    all.some((x) => x.startMs > talk.startMs && x.startMs < talk.endMs),
+    "some slots start while the talk runs",
+  );
+  assert.ok(after.gap && after.startMs >= talk.endMs);
+  assert.equal(after.lastStartMs, all.at(-1).startMs);
 });

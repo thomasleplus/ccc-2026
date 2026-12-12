@@ -77,6 +77,18 @@ textarea {
   color: var(--maybe);
 }
 
+.site-footer {
+  padding: 1rem 0.75rem 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.site-footer a {
+  color: inherit;
+}
+
 /* Header: now/next banner and tabs */
 
 .top {

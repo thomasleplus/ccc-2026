@@ -1,0 +1,35 @@
+---
+name: NPM
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  npm:
+    name: Test with NPM
+    runs-on: ubuntu-latest
+    permissions:
+      # Required to read the code
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      # No dependencies and no lockfile: nothing to install or cache.
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test
+        shell: bash
+        run: |
+          set -euo pipefail
+          IFS=$'\n\t'
+          npm test

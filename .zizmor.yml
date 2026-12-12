@@ -1,0 +1,8 @@
+---
+rules:
+  forbidden-uses:
+    config:
+      allow:
+        - actions/*
+        - github/*
+        - super-linter/super-linter

@@ -1,0 +1,26 @@
+# Lint settings for the build scripts in scripts/ (standard library only, nothing to install)
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = ["E203"]
+
+[tool.black]
+line-length = 120
+
+[tool.isort]
+profile = "black"
+line_length = 120
+
+[tool.pylint.format]
+max-line-length = 120
+
+[tool.pylint."messages control"]
+disable = [
+    # Module and entry-point docstrings are kept; small helpers are self-explanatory.
+    "missing-function-docstring",
+    # The drawing helpers take a rectangle and a colour as separate arguments.
+    "too-many-arguments",
+    "too-many-positional-arguments",
+]

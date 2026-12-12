@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">
+<title>40C3 planner</title>
+<rect width="1" height="1" fill="#14161a"/>
+<clipPath id="b"><rect x="0.27" y="0.28" width="0.4600" height="0.4400" rx="0.05"/></clipPath>
+<g clip-path="url(#b)"><rect x="0.27" y="0.28" width="0.4600" height="0.4400" fill="#f2f2f2"/>
+<rect x="0.27" y="0.28" width="0.4600" height="0.1100" fill="#e0313a"/></g>
+<rect x="0.3100" y="0.4400" width="0.1117" height="0.1100" rx="0.012" fill="#14161a"/>
+<rect x="0.4517" y="0.4400" width="0.0966" height="0.1100" rx="0.012" fill="#e0313a"/>
+<rect x="0.5783" y="0.4400" width="0.1117" height="0.1100" rx="0.012" fill="#14161a"/>
+<rect x="0.3100" y="0.5800" width="0.1117" height="0.1100" rx="0.012" fill="#14161a"/>
+<rect x="0.4517" y="0.5800" width="0.0966" height="0.1100" rx="0.012" fill="#14161a"/>
+<rect x="0.5783" y="0.5800" width="0.1117" height="0.1100" rx="0.012" fill="#14161a"/>
+</svg>

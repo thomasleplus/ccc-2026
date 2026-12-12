@@ -1,0 +1,548 @@
+:root {
+  color-scheme: dark light;
+
+  --bg: #14161a;
+  --surface: #1d2026;
+  --surface-2: #272b33;
+  --text: #e8e9ec;
+  --muted: #9aa0aa;
+  --border: #323741;
+  --accent: #e0313a;
+  --must: #2fa66a;
+  --maybe: #d9a21b;
+  --skip: #6b7280;
+  --warn: #ff6b5a;
+  --radius: 10px;
+
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f5f5f7;
+    --surface: #fff;
+    --surface-2: #eceef1;
+    --text: #16181c;
+    --muted: #5b616b;
+    --border: #d8dbe0;
+    --must: #1d8a52;
+    --maybe: #a87708;
+    --warn: #c62828;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 100rem;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: [hidden] must beat the display rules of styled elements. */
+  display: none !important;
+}
+
+/* Disclaimer: scrolls away above the sticky header */
+
+.disclaimer {
+  margin: 0;
+  padding: calc(0.4rem + env(safe-area-inset-top)) 0.75rem 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-bottom: 1px dashed var(--maybe);
+}
+
+.disclaimer strong {
+  color: var(--maybe);
+}
+
+/* Header: now/next banner and tabs */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top);
+}
+
+.nownext {
+  padding: 0.4rem 0.75rem 0;
+  font-size: 0.9rem;
+}
+
+.nownext p {
+  margin: 0.2rem 0;
+  color: var(--muted);
+}
+
+.nn-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.15rem 0;
+  text-decoration: none;
+}
+
+.nn-label {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.nn-row.now .nn-label {
+  background: var(--accent);
+  color: #fff;
+}
+
+.nn-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nn-when {
+  flex: none;
+  color: var(--muted);
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs a {
+  flex: none;
+  padding: 0.6rem 0.8rem;
+  text-decoration: none;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+
+.tabs a[aria-current="page"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+main {
+  padding: 0.75rem;
+}
+
+main.narrow {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 2rem 0;
+}
+
+/* Filters */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  max-width: 48rem;
+}
+
+.filters input[type="search"] {
+  flex: 1 1 100%;
+}
+
+.filters select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.filters input[type="search"],
+.filters select,
+textarea,
+.linkbox {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+/* Timeline */
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.slot {
+  margin-bottom: 1.1rem;
+  scroll-margin-top: 7rem;
+}
+
+.slot-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.slot-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.slot-count,
+.slot-status {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.slot-status.ok {
+  color: var(--must);
+}
+
+.slot-status.warn {
+  color: var(--warn);
+}
+
+.cards {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Parallel sessions side by side: swipe on a phone (the next card peeks in), one row on wide screens. */
+.lane {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min(85%, 18rem), 1fr);
+  gap: 0.5rem;
+  align-items: start;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.3rem;
+}
+
+.gap a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.day-head {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+/* Session cards */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card.is-must {
+  border-left-color: var(--must);
+}
+
+.card.is-maybe {
+  border-left-color: var(--maybe);
+}
+
+.card.is-skip {
+  opacity: 0.55;
+}
+
+.card.is-conflict {
+  box-shadow: 0 0 0 2px var(--warn);
+}
+
+/* After .card so the more specific selector comes later. */
+.lane > .card {
+  scroll-snap-align: start;
+}
+
+summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.6rem 0.75rem 0.3rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.subtitle,
+.speakers {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.badge,
+.chip {
+  font-size: 0.72rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.badge.has-note {
+  color: var(--text);
+}
+
+.body {
+  padding: 0 0.75rem 0.5rem;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere; /* long URLs in abstracts */
+}
+
+.body pre {
+  overflow-x: auto;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  overflow-wrap: normal;
+}
+
+.body h3 {
+  font-size: 0.9rem;
+  margin: 0.9rem 0 0.3rem;
+}
+
+.body ul,
+.body ol {
+  padding-left: 1.2rem;
+}
+
+.tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.body .people {
+  list-style: none;
+  padding: 0;
+}
+
+.note {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.8rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+  font-weight: 400;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
+.picks {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem 0.65rem;
+}
+
+.picks button {
+  flex: 1;
+  padding: 0.45rem 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.picks button[aria-pressed="true"] {
+  color: #fff;
+  font-weight: 600;
+}
+
+.picks .pick-must[aria-pressed="true"] {
+  background: var(--must);
+  border-color: var(--must);
+}
+
+.picks .pick-maybe[aria-pressed="true"] {
+  background: var(--maybe);
+  border-color: var(--maybe);
+}
+
+.picks .pick-skip[aria-pressed="true"] {
+  background: var(--skip);
+  border-color: var(--skip);
+}
+
+/* Data view */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.panel h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+}
+
+.panel p {
+  margin: 0.4rem 0;
+}
+
+.panel.attention {
+  border-color: var(--maybe);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
+}
+
+.btn {
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn.danger {
+  color: var(--warn);
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.linkbox {
+  width: 100%;
+  font-size: 0.8rem;
+}
+
+.stats {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rooms view */
+
+.looking-for {
+  margin: 0 0 0.6rem;
+}
+
+.room-picks {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.room-picks li {
+  margin: 0.25rem 0;
+}
+
+.room-picks a {
+  text-decoration: none;
+}
+
+.tag-must,
+.tag-maybe {
+  font-weight: 600;
+}
+
+.tag-must {
+  color: var(--must);
+}
+
+.tag-maybe {
+  color: var(--maybe);
+}

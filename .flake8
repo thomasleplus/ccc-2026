@@ -1,0 +1,4 @@
+[flake8]
+# Same as super-linter's default config, which this file replaces
+max-line-length = 120
+extend-ignore = E203
